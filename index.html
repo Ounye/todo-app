@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>To-Do List App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- COLOURS AND FONTS (change these to restyle the whole app) ---------- */
+    :root {
+      --bg: #E6EEE8;
+      --card: #FFFFFF;
+      --ink: #14261C;
+      --muted: #5B6F63;
+      --line: #D3DFD7;
+      --accent: #1F6F4A;
+      --accent-ink: #FFFFFF;
+      --danger: #B3261E;
+      --mark: #F2C230;
+      --font-head: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0F1A14;
+        --card: #16251D;
+        --ink: #E8F1EB;
+        --muted: #9DB2A5;
+        --line: #284034;
+        --accent: #4FBF8A;
+        --accent-ink: #0F1A14;
+        --danger: #FF8A80;
+        --mark: #F2C230;
+      }
+    }
+
+    /* ---------- PAGE LAYOUT ---------- */
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 1rem;
+      line-height: 1.5;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem 3rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 36rem;
+    }
+
+    h1 {
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: clamp(2.2rem, 8vw, 3.2rem);
+      line-height: 1;
+      margin: 0 0 0.4rem;
+      letter-spacing: -0.02em;
+    }
+
+    #summary {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+    }
+
+    /* ---------- ADD-TASK FORM ---------- */
+    .add-form {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .add-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.85rem 1rem;
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 0.6rem;
+    }
+
+    .add-form input::placeholder { color: var(--muted); }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .btn-main {
+      padding: 0.85rem 1.2rem;
+      font-weight: 600;
+      color: var(--accent-ink);
+      background: var(--accent);
+      border: 2px solid var(--accent);
+      border-radius: 0.6rem;
+    }
+
+    .btn-main:hover { filter: brightness(1.08); }
+
+    #form-error {
+      min-height: 1.5rem;
+      margin: 0.4rem 0 0.6rem;
+      color: var(--danger);
+      font-size: 0.9rem;
+    }
+
+    /* ---------- FILTER BUTTONS ---------- */
+    .filters {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .filters button {
+      padding: 0.4rem 0.9rem;
+      color: var(--muted);
+      background: transparent;
+      border: 2px solid var(--line);
+      border-radius: 2rem;
+      font-weight: 500;
+    }
+
+    .filters button[aria-pressed="true"] {
+      color: var(--accent-ink);
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    /* ---------- TASK LIST ---------- */
+    #task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 0.8rem;
+      overflow: hidden;
+    }
+
+    #task-list:empty { display: none; }
+
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .task:last-child { border-bottom: none; }
+
+    /* Custom tick box */
+    .task input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      flex: none;
+      width: 1.5rem;
+      height: 1.5rem;
+      margin: 0;
+      border: 2px solid var(--muted);
+      border-radius: 0.4rem;
+      display: grid;
+      place-content: center;
+      cursor: pointer;
+    }
+
+    .task input[type="checkbox"]::after {
+      content: "";
+      width: 0.4rem;
+      height: 0.75rem;
+      border: solid var(--accent-ink);
+      border-width: 0 3px 3px 0;
+      transform: rotate(45deg) scale(0);
+      transition: transform 0.15s ease;
+      margin-top: -2px;
+    }
+
+    .task input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .task input[type="checkbox"]:checked::after {
+      transform: rotate(45deg) scale(1);
+    }
+
+    /* Task text. A yellow line is drawn through it when the task is done. */
+    .task-text {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      background-image: linear-gradient(var(--mark), var(--mark));
+      background-repeat: no-repeat;
+      background-position: 0 55%;
+      background-size: 0% 3px;
+      transition: background-size 0.3s ease, color 0.3s ease;
+      align-self: center;
+    }
+
+    .task.done .task-text {
+      background-size: 100% 3px;
+      color: var(--muted);
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 0.25rem;
+    }
+
+    .task-actions button,
+    .edit-actions button {
+      padding: 0.3rem 0.6rem;
+      color: var(--muted);
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .task-actions button:hover,
+    .edit-actions button:hover {
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .task-actions .delete:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    /* Edit mode */
+    .edit-input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.45rem 0.6rem;
+      font: inherit;
+      color: var(--ink);
+      background: var(--bg);
+      border: 2px solid var(--accent);
+      border-radius: 0.4rem;
+    }
+
+    .edit-actions {
+      display: flex;
+      gap: 0.25rem;
+    }
+
+    .edit-actions .save {
+      color: var(--accent-ink);
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .edit-actions .save:hover { color: var(--accent-ink); }
+
+    /* ---------- EMPTY MESSAGE AND FOOTER ---------- */
+    #empty {
+      padding: 2rem 1rem;
+      text-align: center;
+      color: var(--muted);
+      border: 2px dashed var(--line);
+      border-radius: 0.8rem;
+      margin: 0;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.8rem;
+    }
+
+    #clear-done {
+      padding: 0.3rem 0.6rem;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    #clear-done:hover { color: var(--danger); }
+    #clear-done:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
+
+    /* ---------- KEYBOARD FOCUS AND SMALL SCREENS ---------- */
+    :focus-visible {
+      outline: 3px solid var(--mark);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 30rem) {
+      .task { flex-wrap: wrap; }
+      .task-text, .edit-input { flex-basis: calc(100% - 2.5rem); }
+      .task-actions, .edit-actions { margin-left: 2.25rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <h1>My tasks</h1>
+    <p id="summary" aria-live="polite"></p>
+
+    <!-- Add a task -->
+    <form id="task-form" class="add-form" autocomplete="off">
+      <label for="task-input" class="sr-only">New task</label>
+      <input id="task-input" type="text" maxlength="120" placeholder="What needs doing?">
+      <button type="submit" class="btn-main">Add task</button>
+    </form>
+    <p id="form-error" role="alert"></p>
+
+    <!-- Filter the list -->
+    <div class="filters" role="group" aria-label="Show tasks">
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="active" aria-pressed="false">To do</button>
+      <button type="button" data-filter="done" aria-pressed="false">Done</button>
+    </div>
+
+    <!-- The task list is built by JavaScript -->
+    <ul id="task-list"></ul>
+    <p id="empty" hidden></p>
+
+    <div class="footer">
+      <button type="button" id="clear-done">Clear completed</button>
+    </div>
+  </main>
+
+  <script>
+    // ============================================================
+    // 1. SETTINGS AND STARTING DATA
+    // ============================================================
+
+    // The name we save our tasks under inside the browser
+    const STORAGE_KEY = "todo-app-tasks";
+
+    // The list of tasks. Each task looks like:
+    // { id: "abc123", text: "Buy milk", completed: false, createdAt: "2026-12-15T10:00:00.000Z" }
+    let tasks = loadTasks();
+
+    let currentFilter = "all"; // "all", "active" or "done"
+    let editingId = null;      // the id of the task being edited (or null)
+
+    // ============================================================
+    // 2. GRAB THE PARTS OF THE PAGE WE NEED
+    // ============================================================
+
+    const form = document.getElementById("task-form");
+    const input = document.getElementById("task-input");
+    const errorText = document.getElementById("form-error");
+    const list = document.getElementById("task-list");
+    const emptyText = document.getElementById("empty");
+    const summary = document.getElementById("summary");
+    const clearButton = document.getElementById("clear-done");
+    const filterButtons = document.querySelectorAll(".filters button");
+
+    // ============================================================
+    // 3. SAVING AND LOADING (localStorage)
+    // ============================================================
+
+    function loadTasks() {
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (!saved) return [];
+        const parsed = JSON.parse(saved);
+        // Only keep items that really look like tasks
+        return Array.isArray(parsed)
+          ? parsed.filter(function (t) { return t && typeof t.text === "string"; })
+          : [];
+      } catch (error) {
+        return []; // if anything goes wrong, start with an empty list
+      }
+    }
+
+    function saveTasks() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (error) {
+        // Storage can be blocked (for example in private mode). The app still works.
+      }
+    }
+
+    // ============================================================
+    // 4. THE FOUR ACTIONS: ADD, EDIT, COMPLETE, DELETE
+    // ============================================================
+
+    function addTask(text) {
+      const task = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        text: text,
+        completed: false,
+        createdAt: new Date().toISOString()
+      };
+      tasks.unshift(task); // newest task goes to the top
+      saveTasks();
+      render();
+    }
+
+    function updateTaskText(id, newText) {
+      const task = tasks.find(function (t) { return t.id === id; });
+      if (task) task.text = newText;
+      editingId = null;
+      saveTasks();
+      render();
+    }
+
+    function toggleTask(id) {
+      const task = tasks.find(function (t) { return t.id === id; });
+      if (task) task.completed = !task.completed;
+      saveTasks();
+      render();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(function (t) { return t.id !== id; });
+      if (editingId === id) editingId = null;
+      saveTasks();
+      render();
+    }
+
+    function clearCompleted() {
+      tasks = tasks.filter(function (t) { return !t.completed; });
+      saveTasks();
+      render();
+    }
+
+    // ============================================================
+    // 5. DRAWING THE LIST ON THE PAGE
+    // ============================================================
+
+    function makeButton(label, action, extraClass) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.dataset.action = action;
+      if (extraClass) button.className = extraClass;
+      return button;
+    }
+
+    function makeTaskItem(task) {
+      const li = document.createElement("li");
+      li.className = "task" + (task.completed ? " done" : "");
+      li.dataset.id = task.id;
+
+      if (task.id === editingId) {
+        // ----- Edit mode: a text box with Save and Cancel -----
+        const editBox = document.createElement("input");
+        editBox.type = "text";
+        editBox.className = "edit-input";
+        editBox.maxLength = 120;
+        editBox.value = task.text;
+        editBox.setAttribute("aria-label", "Edit task");
+
+        const actions = document.createElement("div");
+        actions.className = "edit-actions";
+        actions.appendChild(makeButton("Save", "save", "save"));
+        actions.appendChild(makeButton("Cancel", "cancel"));
+
+        li.appendChild(editBox);
+        li.appendChild(actions);
+      } else {
+        // ----- Normal mode: tick box, text, Edit and Delete -----
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+        checkbox.setAttribute("aria-label", "Mark done: " + task.text);
+
+        const text = document.createElement("span");
+        text.className = "task-text";
+        text.textContent = task.text; // textContent keeps user text safe
+
+        const actions = document.createElement("div");
+        actions.className = "task-actions";
+        actions.appendChild(makeButton("Edit", "edit"));
+        actions.appendChild(makeButton("Delete", "delete", "delete"));
+
+        li.appendChild(checkbox);
+        li.appendChild(text);
+        li.appendChild(actions);
+      }
+      return li;
+    }
+
+    function render() {
+      // Work out which tasks to show for the chosen filter
+      const visible = tasks.filter(function (t) {
+        if (currentFilter === "active") return !t.completed;
+        if (currentFilter === "done") return t.completed;
+        return true;
+      });
+
+      // Rebuild the list
+      list.innerHTML = "";
+      visible.forEach(function (task) {
+        list.appendChild(makeTaskItem(task));
+      });
+
+      // Message when there is nothing to show
+      if (visible.length === 0) {
+        emptyText.hidden = false;
+        if (tasks.length === 0) {
+          emptyText.textContent = "No tasks yet. Type one above and press Add task.";
+        } else if (currentFilter === "active") {
+          emptyText.textContent = "Nothing left to do. Nice work.";
+        } else {
+          emptyText.textContent = "No completed tasks yet.";
+        }
+      } else {
+        emptyText.hidden = true;
+      }
+
+      // Summary line and Clear button
+      const doneCount = tasks.filter(function (t) { return t.completed; }).length;
+      const leftCount = tasks.length - doneCount;
+      summary.textContent = tasks.length === 0
+        ? "Add your first task to get started."
+        : leftCount + " to do, " + doneCount + " done";
+      clearButton.disabled = doneCount === 0;
+
+      // Highlight the active filter button
+      filterButtons.forEach(function (button) {
+        button.setAttribute("aria-pressed", String(button.dataset.filter === currentFilter));
+      });
+
+      // If a task is being edited, put the cursor in its text box
+      if (editingId) {
+        const editBox = list.querySelector(".edit-input");
+        if (editBox) {
+          editBox.focus();
+          editBox.setSelectionRange(editBox.value.length, editBox.value.length);
+        }
+      }
+    }
+
+    // ============================================================
+    // 6. LISTENING FOR WHAT THE USER DOES
+    // ============================================================
+
+    // Add a task (button click or pressing Enter)
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (text === "") {
+        errorText.textContent = "Type a task before adding it.";
+        input.focus();
+        return;
+      }
+      errorText.textContent = "";
+      addTask(text);
+      input.value = "";
+      input.focus();
+    });
+
+    input.addEventListener("input", function () {
+      errorText.textContent = "";
+    });
+
+    // Clicks inside the list (Edit, Delete, Save, Cancel)
+    list.addEventListener("click", function (event) {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+
+      const li = button.closest(".task");
+      const id = li.dataset.id;
+      const action = button.dataset.action;
+
+      if (action === "delete") {
+        deleteTask(id);
+      } else if (action === "edit") {
+        editingId = id;
+        render();
+      } else if (action === "cancel") {
+        editingId = null;
+        render();
+      } else if (action === "save") {
+        saveEdit(li);
+      }
+    });
+
+    // Ticking the checkbox
+    list.addEventListener("change", function (event) {
+      if (event.target.type === "checkbox") {
+        toggleTask(event.target.closest(".task").dataset.id);
+      }
+    });
+
+    // Enter saves an edit, Escape cancels it
+    list.addEventListener("keydown", function (event) {
+      if (!event.target.classList.contains("edit-input")) return;
+      if (event.key === "Enter") {
+        saveEdit(event.target.closest(".task"));
+      } else if (event.key === "Escape") {
+        editingId = null;
+        render();
+      }
+    });
+
+    function saveEdit(li) {
+      const newText = li.querySelector(".edit-input").value.trim();
+      if (newText === "") {
+        deleteTask(li.dataset.id); // an empty task is removed
+      } else {
+        updateTaskText(li.dataset.id, newText);
+      }
+    }
+
+    // Filter buttons
+    filterButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        currentFilter = button.dataset.filter;
+        editingId = null;
+        render();
+      });
+    });
+
+    // Clear completed
+    clearButton.addEventListener("click", clearCompleted);
+
+    // ============================================================
+    // 7. START THE APP
+    // ============================================================
+    render();
+  </script>
+</body>
+</html>
